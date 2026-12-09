@@ -6,9 +6,9 @@ Built for the Predusk / ProcessVenue *AI Intern* take-home ("Mini RAG").
 
 | | |
 |---|---|
-| **Live URL** | `ADD-YOUR-LIVE-URL-HERE` |
-| **Repo** | `ADD-YOUR-GITHUB-URL-HERE` |
-| **Resume** | `ADD-YOUR-RESUME-LINK-HERE` |
+| **Live URL** | `https://mini-rag-hgax.onrender.com` |
+| **Repo** | `https://github.com/vinitdhakre/mini-rag` |
+| **Resume** | `https://drive.google.com/file/d/1Mx0fF-mOfkT_-OxeUSmrIxZJm9-_Mioe/view?usp=drivesdk` |
 
 > Fill the three links above before submitting (see [Deploy](#deploy)).
 
