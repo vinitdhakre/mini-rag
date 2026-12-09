@@ -1,0 +1,52 @@
+{
+  "description": "Gold set over the bundled sample documents in data/. 'evidence' is a phrase that must appear in a retrieved chunk for retrieval to count as a hit; 'answer_must_include' is a list of groups, and each group needs at least one of its alternatives in the answer.",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "How many days per week can employees work remotely, and what must they complete first?",
+      "expected_source": "helios-remote-work-policy.md",
+      "evidence": "up to three days per week",
+      "reference_answer": "Up to three days per week, after completing the 60-day onboarding programme.",
+      "answer_must_include": [["three", "3"], ["onboarding", "60-day", "60 day"]]
+    },
+    {
+      "id": "Q2",
+      "question": "What are the acknowledgement time and the update frequency for a SEV1 incident?",
+      "expected_source": "helios-incident-response-runbook.md",
+      "evidence": "within 5 minutes",
+      "reference_answer": "The on-call engineer must acknowledge within 5 minutes, with updates at least every 30 minutes.",
+      "answer_must_include": [["5 minutes", "five minutes"], ["30 minutes", "thirty minutes", "half an hour"]]
+    },
+    {
+      "id": "Q3",
+      "question": "How much does the Orbit Team plan cost per seat, and how long are logs retained on it?",
+      "expected_source": "orbit-product-faq.md",
+      "evidence": "$24 per seat per month",
+      "reference_answer": "$24 per seat per month, with 30 days of log retention.",
+      "answer_must_include": [["$24"], ["30 days", "30-day"]]
+    },
+    {
+      "id": "Q4",
+      "question": "How long are Orbit database backups retained?",
+      "expected_source": "orbit-product-faq.md",
+      "evidence": "retained for 35 days",
+      "reference_answer": "Backups are retained for 35 days.",
+      "answer_must_include": [["35 days", "35-day"]]
+    },
+    {
+      "id": "Q5",
+      "question": "When does the weekly on-call handoff happen?",
+      "expected_source": "helios-incident-response-runbook.md",
+      "evidence": "every Monday at 10:00 UTC",
+      "reference_answer": "Every Monday at 10:00 UTC.",
+      "answer_must_include": [["monday"], ["10:00"]]
+    }
+  ],
+  "negative_questions": [
+    {
+      "id": "N1",
+      "question": "What is Helios Labs' parental leave policy?",
+      "note": "Not covered by any bundled document; the app should answer with its graceful no-answer message."
+    }
+  ]
+}
