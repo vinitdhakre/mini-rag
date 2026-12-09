@@ -69,11 +69,11 @@ def test_rate_limit():
 
 
 def test_unconfigured_app_reports_clearly(monkeypatch):
-    for k in ("COHERE_API_KEY", "GROQ_API_KEY", "QDRANT_URL", "QDRANT_API_KEY"):
+    for k in ("COHERE_API_KEY", "GROQ_API_KEY", "QDRANT_URL", "QDRANT_API_KEY", "PINECONE_API_KEY", "VECTOR_DB"):
         monkeypatch.delenv(k, raising=False)
     with TestClient(create_app(settings=Settings())) as c:
         h = c.get("/api/health").json()
-        assert h["ok"] is False and "COHERE_API_KEY" in h["error"]
+        assert h["ok"] is False and "COHERE_API_KEY" in h["error"] and "PINECONE_API_KEY" in h["error"]
         assert c.get("/").status_code == 200  # first screen still loads
         r = c.post("/api/query", json={"question": "anything"})
         assert r.status_code == 503 and r.json()["error"] == "not_configured"

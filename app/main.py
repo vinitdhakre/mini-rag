@@ -19,6 +19,7 @@ from .interfaces import ConfigError, UpstreamError
 from .pipeline import RagService
 from .providers import CohereEmbedder, CohereReranker, GroqLLM
 from .schemas import IngestRequest, IngestResponse, QueryRequest, QueryResponse, SourceOut
+from .pinecone_store import PineconeStore
 from .vectorstore import QdrantStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -52,13 +53,22 @@ class RateLimiter:
         q.append(now)
 
 
+def build_store(settings: Settings):
+    if settings.backend == "pinecone":
+        return PineconeStore(
+            settings.pinecone_api_key, settings.pinecone_index, settings.embed_dim,
+            settings.pinecone_cloud, settings.pinecone_region,
+        )
+    return QdrantStore(settings.qdrant_url, settings.qdrant_api_key, settings.collection, settings.embed_dim)
+
+
 def build_service(settings: Settings, client: httpx.AsyncClient) -> RagService:
     return RagService(
         settings,
         CohereEmbedder(client, settings.cohere_api_key, settings.embed_model),
         CohereReranker(client, settings.cohere_api_key, settings.rerank_model),
         GroqLLM(client, settings.groq_api_key, settings.llm_model),
-        QdrantStore(settings.qdrant_url, settings.qdrant_api_key, settings.collection, settings.embed_dim),
+        build_store(settings),
     )
 
 
@@ -113,7 +123,7 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
         if state["service"] is None:
             raise ConfigError(state["error"] or "Service not configured")
         if not state["ready"]:
-            raise UpstreamError("qdrant", state["error"] or "vector store not ready")
+            raise UpstreamError(settings.backend, state["error"] or "vector store not ready")
         return state["service"]
 
     # ------------------------------------------------------------ middleware
@@ -156,7 +166,8 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
                 "embed_model": settings.embed_model,
                 "rerank_model": settings.rerank_model,
                 "llm_model": settings.llm_model,
-                "collection": settings.collection,
+                "vector_db": settings.backend,
+                "collection": settings.pinecone_index if settings.backend == "pinecone" else settings.collection,
                 "chunk_tokens": settings.chunk_tokens,
                 "chunk_overlap_pct": settings.chunk_overlap_pct,
                 "fetch_k": settings.fetch_k,

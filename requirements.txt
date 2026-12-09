@@ -6,3 +6,4 @@ numpy==2.5.5
 pypdf==7.3.1
 python-multipart==0.0.34
 python-dotenv==1.2.4
+pinecone==10.3.0

@@ -28,6 +28,13 @@ class Settings:
     groq_api_key: str = ""
     qdrant_url: str = ""
     qdrant_api_key: str = ""
+    pinecone_api_key: str = ""
+
+    # --- vector DB: "pinecone" or "qdrant". Empty = qdrant only if QDRANT_URL is set (and no Pinecone key), else pinecone ---
+    vector_db: str = ""
+    pinecone_index: str = "mini-rag"
+    pinecone_cloud: str = "aws"
+    pinecone_region: str = "us-east-1"
 
     # --- models / index ---
     collection: str = "mini_rag_chunks"
@@ -66,6 +73,11 @@ class Settings:
             groq_api_key=_str("GROQ_API_KEY"),
             qdrant_url=_str("QDRANT_URL"),
             qdrant_api_key=_str("QDRANT_API_KEY"),
+            pinecone_api_key=_str("PINECONE_API_KEY"),
+            vector_db=_str("VECTOR_DB").lower(),
+            pinecone_index=_str("PINECONE_INDEX", d.pinecone_index),
+            pinecone_cloud=_str("PINECONE_CLOUD", d.pinecone_cloud),
+            pinecone_region=_str("PINECONE_REGION", d.pinecone_region),
             collection=_str("QDRANT_COLLECTION", d.collection),
             embed_model=_str("EMBED_MODEL", d.embed_model),
             embed_dim=_int("EMBED_DIM", d.embed_dim),
@@ -87,11 +99,19 @@ class Settings:
             price_llm_out_per_m_tokens=_float("PRICE_LLM_OUT_PER_M", d.price_llm_out_per_m_tokens),
         )
 
+    @property
+    def backend(self) -> str:
+        if self.vector_db in ("pinecone", "qdrant"):
+            return self.vector_db
+        if self.pinecone_api_key:
+            return "pinecone"
+        return "qdrant" if self.qdrant_url else "pinecone"
+
     def missing_credentials(self) -> list[str]:
-        required = {
-            "COHERE_API_KEY": self.cohere_api_key,
-            "GROQ_API_KEY": self.groq_api_key,
-            "QDRANT_URL": self.qdrant_url,
-            "QDRANT_API_KEY": self.qdrant_api_key,
-        }
+        required = {"COHERE_API_KEY": self.cohere_api_key, "GROQ_API_KEY": self.groq_api_key}
+        if self.backend == "pinecone":
+            required["PINECONE_API_KEY"] = self.pinecone_api_key
+        else:
+            required["QDRANT_URL"] = self.qdrant_url
+            required["QDRANT_API_KEY"] = self.qdrant_api_key
         return [k for k, v in required.items() if not v]
