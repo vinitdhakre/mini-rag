@@ -249,7 +249,7 @@ async function ask() {
     const w = $("warn"); w.textContent = r.warning || ""; w.classList.toggle("hidden", !r.warning);
     renderMetrics(r);
     renderSources(r.sources);
-    if (r.no_answer && r.sources.length) { const h = document.createElement("div"); h.className = "empty"; h.textContent = "Closest passages (below the relevance threshold):"; $("sources").prepend(h); }
+    if (r.no_answer && r.sources.length) { const h = document.createElement("div"); h.className = "empty"; h.textContent = "Closest passages retrieved:"; $("sources").prepend(h); }
   }, $("ask-msg"), "Retrieving, reranking, answering…");
 }
 $("btn-ask").addEventListener("click", ask);
