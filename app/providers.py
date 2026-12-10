@@ -127,22 +127,24 @@ class GroqLLM:
         self.headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
     async def complete(self, system: str, user: str) -> LLMResult:
-        data = await post_json(
-            self.client,
-            "groq",
-            GROQ_URL,
-            self.headers,
-            {
-                "model": self.model,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                "temperature": 0.1,
-                "max_tokens": 600,
-            },
-        )
+        payload = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": 0.1,
+            # Reasoning models spend part of this budget "thinking" before the visible answer.
+            "max_tokens": 1500,
+        }
+        if self.model.startswith("openai/gpt-oss"):
+            payload["reasoning_effort"] = "low"  # fast, cheap, plenty for grounded Q&A
+        data = await post_json(self.client, "groq", GROQ_URL, self.headers, payload)
         try:
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except (KeyError, IndexError) as exc:
             raise UpstreamError("groq", "unexpected response shape") from exc
+        if not text.strip():
+            why = "ran out of tokens while reasoning" if choice.get("finish_reason") == "length" else "returned an empty answer"
+            raise UpstreamError("groq", f"model {why}; try again or raise max_tokens")
         usage = data.get("usage") or {}
         return LLMResult(
             text=text.strip(),

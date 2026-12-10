@@ -41,7 +41,7 @@ class Settings:
     embed_model: str = "embed-english-v3.0"
     embed_dim: int = 1024  # must match the embed model
     rerank_model: str = "rerank-v3.5"
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "openai/gpt-oss-120b"
 
     # --- chunking ---
     chunk_tokens: int = 1000  # target size (assignment: 800-1,200)
@@ -62,8 +62,8 @@ class Settings:
     # --- rough price table for the cost estimate (USD) ---
     price_embed_per_m_tokens: float = 0.10
     price_rerank_per_1k_searches: float = 2.00
-    price_llm_in_per_m_tokens: float = 0.59
-    price_llm_out_per_m_tokens: float = 0.79
+    price_llm_in_per_m_tokens: float = 0.15
+    price_llm_out_per_m_tokens: float = 0.60
 
     @classmethod
     def from_env(cls) -> "Settings":
