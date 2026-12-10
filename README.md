@@ -6,11 +6,11 @@ Built for the Predusk / ProcessVenue *AI Intern* take-home ("Mini RAG").
 
 | | |
 |---|---|
-| **Live URL** | `https://mini-rag-hgax.onrender.com` |
-| **Repo** | `https://github.com/vinitdhakre/mini-rag` |
-| **Resume** | `https://drive.google.com/file/d/1Mx0fF-mOfkT_-OxeUSmrIxZJm9-_Mioe/view?usp=drivesdk` |
+| **Live URL** | https://mini-rag-hgax.onrender.com |
+| **Repo** | https://github.com/vinitdhakre/mini-rag |
+| **Resume** | [Resume (Google Drive)](https://drive.google.com/file/d/1Mx0fF-mOfkT_-OxeUSmrIxZJm9-_Mioe/view?usp=drivesdk) |
 
-> Fill the three links above before submitting (see [Deploy](#deploy)).
+> The free Render instance sleeps when idle, so the first load can take up to a minute.
 
 ---
 
@@ -33,7 +33,7 @@ flowchart LR
   UI -->|question| API
   API --> EMB2[Cohere embed-v3<br/>search_query] --> QD
   QD -->|top 20 + vectors| MMR --> RER[Cohere Rerank v3.5<br/>top 4]
-  RER --> RR_ --> LLM[Groq · Llama 3.3 70B]
+  RER --> RR_ --> LLM[Groq · gpt-oss-120b]
   LLM -->|answer with cites| API -->|answer, sources, timings, cost| UI
 ```
 
@@ -47,7 +47,7 @@ flowchart LR
 | Backend | FastAPI (Python 3.12, async) | Fast to build, typed request/response models |
 | Vector DB | Pinecone serverless (free Starter plan) | Hosted; queries can return the stored vectors, which MMR needs. A Qdrant Cloud adapter is also included (`VECTOR_DB=qdrant`) |
 | Embeddings + reranker | Cohere `embed-english-v3.0` + `rerank-v3.5` | One key for both; distinct `search_document` / `search_query` modes |
-| LLM | Groq `llama-3.3-70b-versatile` | Fast, free tier, OpenAI-compatible API |
+| LLM | Groq `openai/gpt-oss-120b` | Fast, free tier, OpenAI-compatible API (it replaced `llama-3.3-70b-versatile`, which Groq retired in Aug 2026) |
 | Frontend | One static HTML page (vanilla JS) | No build step; keys never reach the browser |
 | Hosting | Render (free) or any Docker host | `render.yaml` and `Dockerfile` included |
 
@@ -145,9 +145,24 @@ Metrics: **hit@n** (evidence phrase in a retrieved passage = recall), **P@1** (t
 
 ### Results
 
-> **TO FILL IN:** run the command above with your real keys and paste the table from `eval/RESULTS.md` here. (The numbers must come from your own run; none are claimed in this repo.)
+Run by hand on the live deployment (10 Dec 2026) against the 3 bundled sample documents, using default parameters. Source of every value: the UI's answer, source cards and timing row. (`python -m eval.run_eval` automates the same checks.)
 
-The sample corpus is tiny (≈6 chunks), so retrieval is easy by construction; treat the numbers as a smoke test of the whole pipeline rather than a benchmark.
+| # | Question | Answer correct | Cited `[1]` shows the evidence | Top rerank score | Latency |
+|---|---|---|---|---|---|
+| Q1 | Remote days per week + prerequisite | ✓ "three days… after the 60-day onboarding" | ✓ | 0.769 | 3,243 ms* |
+| Q2 | SEV1 acknowledgement + update cadence | ✓ "within 5 minutes… every 30 minutes" | ✓ | 0.790 | 1,183 ms |
+| Q3 | Orbit Team price + log retention | ✓ "$24 per seat per month… 30 days" | ✓ | 0.855 | 1,116 ms |
+| Q4 | Orbit backup retention | ✓ "35 days" | ✓ | 0.808 | 871 ms |
+| Q5 | On-call handoff time | ✓ "every Monday at 10:00 UTC" | ✓ | 0.752 | 1,165 ms |
+| N1 | Parental leave (not in any document) | ✓ graceful "couldn't find an answer" | n/a | 0.355 | 1,300 ms |
+
+**Success rate: 5/5 answerable questions answered correctly with a valid citation (the top-ranked passage held the evidence every time → P@1 5/5, MRR 1.0); 1/1 unanswerable question handled gracefully.** Mean latency over the five answerable questions ≈ 1.5 s (≈ 1.1 s excluding Q1); estimated cost ≈ $0.0022 per query (mostly the LLM prompt).
+
+\* Q1 was the first query after a fresh load and its rerank call was slow (1.7 s); the later queries had reranks of ~0.13–0.17 s.
+
+**Note on N1.** The best rerank score (0.355) was above `RELEVANCE_THRESHOLD` (0.10), so the retrieval gate did not stop it. The answer-grounding rule did: the LLM replied `NO_ANSWER` and the UI showed the friendly message plus the closest passages. This is the third "no answer" layer working as designed; the threshold layer catches clearly unrelated queries.
+
+The sample corpus is tiny (6 chunks) and the questions are 5 hand-written ones, so retrieval is easy by construction and the sample size is small; treat the numbers as a smoke test of the whole pipeline rather than a benchmark.
 
 ## Tests
 
@@ -160,6 +175,7 @@ Covers the chunker (size, overlap, metadata, hard splits), MMR, the pipeline (id
 
 **Limits & trade-offs**
 - Free-tier quotas apply: Cohere trial keys are rate-limited and not licensed for commercial use, Groq has per-minute token limits, and Pinecone and Render free instances may pause or sleep when idle. The app retries on 429, and the eval script spaces its calls (`--delay`).
+- The first LLM I picked, `llama-3.3-70b-versatile`, turned out to be retired by Groq (HTTP 404 on the live site), so the default is now `openai/gpt-oss-120b`. That model emits citations as `【1】`; the server normalises these to `[1]`, and uses `reasoning_effort=low` with a 1,500-token budget so its hidden reasoning does not truncate answers.
 - Pinecone serverless is eventually consistent: a document may take a second or two to become searchable right after indexing. I chose Pinecone because Qdrant Cloud had paused creation of new free clusters when I built this; the Qdrant adapter is kept and tested.
 - One shared index with no user accounts: anyone with the URL can add/delete documents. The per-IP rate limit and size caps limit abuse, but a real product would need auth and per-tenant collections (or payload filters).
 - Token counts for chunk sizing are estimated (`chars/4`), not exact; LLM token counts come from the provider's usage field. Costs are list-price estimates.
